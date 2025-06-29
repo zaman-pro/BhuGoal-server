@@ -23,7 +23,24 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     console.log("You successfully connected to MongoDB!");
-    const bhugoalCollection = client.db("BhuGoalDB").collection("assignments");
+
+    const assignmentsCollection = client
+      .db("BhuGoalDB")
+      .collection("assignments");
+
+    // get api
+    app.get("/assignments", async (req, res) => {
+      const result = await assignmentsCollection.find().toArray();
+      res.send(result);
+    });
+
+    // post a new assignment
+    app.post("/assignments", async (req, res) => {
+      const assignmentsData = req.body;
+
+      const result = await assignmentsCollection.insertOne(assignmentsData);
+      res.send(result);
+    });
   } finally {
   }
 }
