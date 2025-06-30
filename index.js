@@ -69,6 +69,15 @@ async function run() {
       });
       res.send(result);
     });
+
+    // delete a assignment
+    app.delete("/assignments/:id", async (req, res) => {
+      const { id } = req.params;
+
+      const filter = { _id: new ObjectId(id) };
+      const result = await assignmentsCollection.deleteOne(filter);
+      res.send(result);
+    });
   } finally {
   }
 }
