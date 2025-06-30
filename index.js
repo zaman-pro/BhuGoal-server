@@ -1,6 +1,6 @@
 require("dotenv").config();
 
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const express = require("express");
 const cors = require("cors");
 const app = express();
@@ -31,6 +31,14 @@ async function run() {
     // get api
     app.get("/assignments", async (req, res) => {
       const result = await assignmentsCollection.find().toArray();
+      res.send(result);
+    });
+
+    // get a assignment
+    app.get("/assignments/:id", async (req, res) => {
+      const { id } = req.params;
+      const filter = { _id: new ObjectId(id) };
+      const result = await assignmentsCollection.findOne(filter);
       res.send(result);
     });
 
