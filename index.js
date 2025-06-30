@@ -46,7 +46,27 @@ async function run() {
     app.post("/assignments", async (req, res) => {
       const assignmentsData = req.body;
 
+      if (assignmentsData.dueDate) {
+        assignmentsData.dueDate = new Date(assignmentsData.dueDate);
+      }
+
       const result = await assignmentsCollection.insertOne(assignmentsData);
+      res.send(result);
+    });
+
+    // update a assignment
+    app.patch("/assignments/:id", async (req, res) => {
+      const { id } = req.params;
+      const updateData = req.body;
+
+      if (updateData.dueDate) {
+        updateData.dueDate = new Date(updateData.dueDate);
+      }
+
+      const filter = { _id: new ObjectId(id) };
+      const result = await assignmentsCollection.updateOne(filter, {
+        $set: updateData,
+      });
       res.send(result);
     });
   } finally {
