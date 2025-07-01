@@ -24,17 +24,23 @@ async function run() {
   try {
     console.log("You successfully connected to MongoDB!");
 
+    // assignments collection
     const assignmentsCollection = client
       .db("BhuGoalDB")
       .collection("assignments");
 
-    // get api
+    // submission collection
+    const submissionsCollection = client
+      .db("BhuGoalDB")
+      .collection("submissions");
+
+    // get all assignments api
     app.get("/assignments", async (req, res) => {
       const result = await assignmentsCollection.find().toArray();
       res.send(result);
     });
 
-    // get a assignment
+    // get single assignment api
     app.get("/assignments/:id", async (req, res) => {
       const { id } = req.params;
       const filter = { _id: new ObjectId(id) };
@@ -42,7 +48,7 @@ async function run() {
       res.send(result);
     });
 
-    // post a new assignment
+    // post a new assignment api
     app.post("/assignments", async (req, res) => {
       const assignmentsData = req.body;
 
@@ -54,7 +60,7 @@ async function run() {
       res.send(result);
     });
 
-    // update a assignment
+    // update a assignment api
     app.patch("/assignments/:id", async (req, res) => {
       const { id } = req.params;
       const updateData = req.body;
@@ -70,12 +76,36 @@ async function run() {
       res.send(result);
     });
 
-    // delete a assignment
+    // delete a assignment api
     app.delete("/assignments/:id", async (req, res) => {
       const { id } = req.params;
 
       const filter = { _id: new ObjectId(id) };
       const result = await assignmentsCollection.deleteOne(filter);
+      res.send(result);
+    });
+
+    // !submissions related api
+
+    // get all submissions api
+    app.get("/submissions", async (req, res) => {
+      const result = await submissionsCollection.find().toArray();
+      res.send(result);
+    });
+
+    // get single submission api
+    app.get("/submissions/:id", async (req, res) => {
+      const { id } = req.params;
+      const filter = { _id: new ObjectId(id) };
+      const result = await submissionsCollection.findOne(filter);
+      res.send(result);
+    });
+
+    // post a submission api
+    app.post("/submissions", async (req, res) => {
+      const submissionsData = req.body;
+
+      const result = await submissionsCollection.insertOne(submissionsData);
       res.send(result);
     });
   } finally {
