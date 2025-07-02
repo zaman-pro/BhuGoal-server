@@ -89,12 +89,13 @@ async function run() {
 
     // get all submissions api
     app.get("/submissions", async (req, res) => {
-      const { assignmentId, userEmail } = req.query;
+      const { assignmentId, userEmail, status } = req.query;
 
       // dynamic filter
       const filter = {};
       if (assignmentId) filter.assignmentId = assignmentId;
       if (userEmail) filter.userEmail = userEmail;
+      if (status) filter.status = status;
 
       const result = await submissionsCollection.find(filter).toArray();
       res.send(result);
