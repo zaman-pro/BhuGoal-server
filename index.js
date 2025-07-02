@@ -99,6 +99,19 @@ async function run() {
       const result = await submissionsCollection.find(filter).toArray();
       res.send(result);
     });
+    // get isSubmitted optimize
+    app.get("/submissions/user/:email/assignment/:id", async (req, res) => {
+      const { email, id } = req.params;
+
+      const filter = {
+        userEmail: email,
+        assignmentId: id,
+      };
+
+      const existing = await submissionsCollection.findOne(filter);
+
+      res.send({ submitted: !!existing });
+    });
 
     // get single submission api
     app.get("/submissions/:id", async (req, res) => {
