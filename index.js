@@ -128,6 +128,21 @@ async function run() {
       const result = await submissionsCollection.insertOne(submissionsData);
       res.send(result);
     });
+
+    // patch a submission api
+    app.patch("/submissions/:id", async (req, res) => {
+      const { id } = req.params;
+      const updateData = req.body;
+
+      const filter = { _id: new ObjectId(id) };
+
+      const updateDoc = {
+        $set: { ...updateData },
+      };
+
+      const result = await submissionsCollection.updateOne(filter, updateDoc);
+      res.send(result);
+    });
   } finally {
   }
 }
