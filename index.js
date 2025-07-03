@@ -36,7 +36,19 @@ async function run() {
 
     // get all assignments api
     app.get("/assignments", async (req, res) => {
-      const result = await assignmentsCollection.find().toArray();
+      const { difficultyLevel, search } = req.query;
+
+      const query = {};
+
+      if (difficultyLevel) {
+        query.difficultyLevel = difficultyLevel;
+      }
+
+      if (search) {
+        query.title = { $regex: search, $options: "i" };
+      }
+
+      const result = await assignmentsCollection.find(query).toArray();
       res.send(result);
     });
 
