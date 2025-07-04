@@ -3,13 +3,25 @@ require("dotenv").config();
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const express = require("express");
 const cors = require("cors");
+
+const admin = require("firebase-admin");
+const decoded = Buffer.from(
+  process.env.FB_SERVICE_ACCOUNT_KEY,
+  "base64"
+).toString("utf-8");
+const serviceAccount = JSON.parse(decoded);
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount),
+});
+
 const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
 
-const uri = process.env.URI;
+const uri = process.env.MONGODB_URI;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
@@ -20,21 +32,33 @@ const client = new MongoClient(uri, {
   },
 });
 
+// jwt verify middleware
+const verifyJWT = async (req, res, next) => {
+  const token = req?.headers?.authorization?.split(" ")[1];
+
+  if (!token) {
+    return res.status(401).send({ message: "Unauthorized Access" });
+  }
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    req.tokenEmail = decoded.email;
+    next();
+  } catch (error) {
+    console.error("Token verification failed", error);
+    return res.status(401).send({ message: "Unauthorized Access" });
+  }
+};
+
 async function run() {
   try {
     console.log("You successfully connected to MongoDB!");
 
-    // assignments collection
-    const assignmentsCollection = client
-      .db("BhuGoalDB")
-      .collection("assignments");
+    const database = client.db("BhuGoalDB");
+    const assignmentsCollection = database.collection("assignments");
+    const submissionsCollection = database.collection("submissions");
 
-    // submission collection
-    const submissionsCollection = client
-      .db("BhuGoalDB")
-      .collection("submissions");
-
-    // get all assignments api
+    // public: get all assignments
     app.get("/assignments", async (req, res) => {
       const { difficultyLevel, search } = req.query;
 
@@ -52,16 +76,16 @@ async function run() {
       res.send(result);
     });
 
-    // get single assignment api
-    app.get("/assignments/:id", async (req, res) => {
+    // protected: get single assignment
+    app.get("/assignments/:id", verifyJWT, async (req, res) => {
       const { id } = req.params;
       const filter = { _id: new ObjectId(id) };
       const result = await assignmentsCollection.findOne(filter);
       res.send(result);
     });
 
-    // post a new assignment api
-    app.post("/assignments", async (req, res) => {
+    // protected: post new assignment
+    app.post("/assignments", verifyJWT, async (req, res) => {
       const assignmentsData = req.body;
 
       if (assignmentsData.dueDate) {
@@ -72,8 +96,8 @@ async function run() {
       res.send(result);
     });
 
-    // update a assignment api
-    app.patch("/assignments/:id", async (req, res) => {
+    // protected: update assignment
+    app.patch("/assignments/:id", verifyJWT, async (req, res) => {
       const { id } = req.params;
       const updateData = req.body;
 
@@ -88,8 +112,8 @@ async function run() {
       res.send(result);
     });
 
-    // delete a assignment api
-    app.delete("/assignments/:id", async (req, res) => {
+    // protected: delete assignment
+    app.delete("/assignments/:id", verifyJWT, async (req, res) => {
       const { id } = req.params;
 
       const filter = { _id: new ObjectId(id) };
@@ -97,10 +121,8 @@ async function run() {
       res.send(result);
     });
 
-    // !submissions related api
-
-    // get all submissions api
-    app.get("/submissions", async (req, res) => {
+    // protected: get all submissions
+    app.get("/submissions", verifyJWT, async (req, res) => {
       const { assignmentId, userEmail, status } = req.query;
 
       // dynamic filter
@@ -112,38 +134,42 @@ async function run() {
       const result = await submissionsCollection.find(filter).toArray();
       res.send(result);
     });
-    // get isSubmitted optimize
-    app.get("/submissions/user/:email/assignment/:id", async (req, res) => {
-      const { email, id } = req.params;
 
-      const filter = {
-        userEmail: email,
-        assignmentId: id,
-      };
+    // protected: check if already submitted
+    app.get(
+      "/submissions/user/:email/assignment/:id",
+      verifyJWT,
+      async (req, res) => {
+        const { email, id } = req.params;
 
-      const existing = await submissionsCollection.findOne(filter);
+        const filter = {
+          userEmail: email,
+          assignmentId: id,
+        };
 
-      res.send({ submitted: !!existing });
-    });
+        const existing = await submissionsCollection.findOne(filter);
+        res.send({ submitted: !!existing });
+      }
+    );
 
-    // get single submission api
-    app.get("/submissions/:id", async (req, res) => {
+    // protected: get single submission
+    app.get("/submissions/:id", verifyJWT, async (req, res) => {
       const { id } = req.params;
       const filter = { _id: new ObjectId(id) };
       const result = await submissionsCollection.findOne(filter);
       res.send(result);
     });
 
-    // post a submission api
-    app.post("/submissions", async (req, res) => {
+    // protected: post submission
+    app.post("/submissions", verifyJWT, async (req, res) => {
       const submissionsData = req.body;
 
       const result = await submissionsCollection.insertOne(submissionsData);
       res.send(result);
     });
 
-    // patch a submission api
-    app.patch("/submissions/:id", async (req, res) => {
+    // protected: update submission
+    app.patch("/submissions/:id", verifyJWT, async (req, res) => {
       const { id } = req.params;
       const updateData = req.body;
 
